@@ -73,9 +73,11 @@ body.clear #reader:not(.zoom) #art{top:0;height:100%;transform:none;max-height:n
 @media(max-height:540px) and (orientation:landscape){#reader:not(.zoom) #art{position:static;max-height:none;height:100%;object-fit:contain}#words{min-height:2em}}
 
 body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
-button,input{-webkit-tap-highlight-color:transparent}
+html,body,body *{-webkit-tap-highlight-color:rgba(0,0,0,0)}
+#reader,#reader *:not(input){-webkit-user-select:none;user-select:none}
+#reader button:focus-visible,header button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 #retry{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%);background:#662338;border-radius:8px;padding:8px 20px}
-#art{transition:opacity .15s;pointer-events:none}
+#art{pointer-events:none}
 @media(orientation:portrait){
 #reader:not(.zoom) #art{height:min(78vw,49dvh);width:100%;position:absolute;top:31%;transform:translateY(-50%);object-fit:cover}
 body.clear #reader:not(.zoom) #art{top:0;transform:none;height:100%;object-fit:contain;max-height:none;mask-image:none}
@@ -141,14 +143,19 @@ const art=document.getElementById('art')
 let pending=0
 async function display(id){
  const token=++pending
- if(art.dataset.id!=id){art.style.opacity='0';$('retry').hidden=true}
+ $('retry').hidden=true
  try{
  const src=await loadArt(id)
  if(token!==pending)return
  if(art.dataset.id!=id){
+ const ready=new Image()
+ ready.src=src
+ if(ready.decode)await ready.decode()
+ else if(!ready.complete)await new Promise((resolve,reject)=>{ready.onload=resolve;ready.onerror=reject})
+ if(token!==pending)return
  art.src=src;art.dataset.id=id
  $('back').style.backgroundImage='url('+src+')'
- art.style.opacity='1'
+
  }
  if(!slow){
  const soon=pages.slice(pos+1,pos+8).find(p=>p[1]!==id)
